@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "triangle": "node triangle/index.js"
+    "triangle": "node Q1_triangle/index.js"
   },
   "keywords": [],
   "author": "",
