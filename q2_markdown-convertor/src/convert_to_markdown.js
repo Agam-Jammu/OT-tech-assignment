@@ -5,7 +5,11 @@ import { tables } from '@truto/turndown-plugin-gfm';
 const ARTICLE_ORIGIN = 'https://my.opentext.com';
 
 function validateArticle(article) {
-    if (!article || !/^\d+$/.test(String(article.Id)) || !article.Title || typeof article.Content !== 'string') {
+    const hasNumericId = /^\d+$/.test(String(article?.Id));
+    const hasTitle = Boolean(article?.Title);
+    const hasHtmlContent = typeof article?.Content === 'string';
+
+    if (!hasNumericId || !hasTitle || !hasHtmlContent) {
         throw new TypeError('Expected an article with Id, Title and HTML Content');
     }
 }
@@ -109,5 +113,6 @@ export function convertArticleToMarkdown(article) {
     const content = converter.turndown($.html());
     const attachments = renderAttachments(article.Attachments, textToMarkdown);
 
-    return [title, `Source: ${sourceUrl}`, content, attachments].filter(Boolean).join('\n\n').trim() + '\n';
+    const sections = [title, `Source: ${sourceUrl}`, content, attachments].filter(Boolean);
+    return `${sections.join('\n\n').trim()}\n`;
 }

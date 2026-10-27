@@ -7,11 +7,16 @@
         "node": ">=20"
     },
     "scripts": {
-        "test": "node --test"
+        "test": "node --test",
+        "lint": "eslint src"
     },
     "dependencies": {
         "@truto/turndown-plugin-gfm": "^1.0.2",
         "cheerio": "^1.0.0",
         "turndown": "^7.2.0"
+    },
+    "devDependencies": {
+        "@stylistic/eslint-plugin": "^5.10.0",
+        "eslint": "^10.13.0"
     }
 }
