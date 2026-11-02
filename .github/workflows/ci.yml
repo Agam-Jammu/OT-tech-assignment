@@ -1,4 +1,4 @@
-name: CI
+name: CI and Azure deployment
 
 on:
   push:
@@ -41,3 +41,75 @@ jobs:
 
       - name: Build Docker image
         run: docker build --platform linux/amd64 --tag ot-markdown:ci .
+
+  deploy-azure:
+    name: Deploy API to Azure
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: azure-production
+      cancel-in-progress: false
+    env:
+      REGISTRY: otmarkdown-auftcjcfgch3cnca.azurecr.io
+      RESOURCE_GROUP: ot-markdown
+      APP_NAME: ot-markdown-api
+      AZURE_CORE_OUTPUT: none
+
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to container registry
+        run: az acr login --name otmarkdown
+
+      - name: Build and push commit-tagged image
+        working-directory: q2_markdown-convertor
+        run: |
+          IMAGE="$REGISTRY/ot-markdown:$GITHUB_SHA"
+          docker build --platform linux/amd64 --tag "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Update Container App revision
+        run: |
+          az resource update \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$APP_NAME" \
+            --resource-type Microsoft.App/containerApps \
+            --set "properties.template.containers[0].image=$REGISTRY/ot-markdown:$GITHUB_SHA" \
+              "properties.template.revisionSuffix=gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          STATE=$(az resource show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$APP_NAME" \
+            --resource-type Microsoft.App/containerApps \
+            --query properties.provisioningState --output tsv)
+          test "$STATE" = Succeeded
+
+      - name: Verify live Azure API
+        run: |
+          APP_HOST=$(az resource show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$APP_NAME" \
+            --resource-type Microsoft.App/containerApps \
+            --query properties.configuration.ingress.fqdn --output tsv)
+          curl --fail --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 10 --max-time 90 \
+            --get "https://$APP_HOST/convert" \
+            --data-urlencode 'url=https://my.opentext.com/support/article/2341059' \
+            --output /tmp/ot-markdown-smoke.md
+          head -n 1 /tmp/ot-markdown-smoke.md | grep -q '^# '
+          grep -q 'Source: https://my.opentext.com/support/article/2341059' \
+            /tmp/ot-markdown-smoke.md
