@@ -9,7 +9,9 @@
     "scripts": {
         "test": "node --test",
         "lint": "eslint src",
-        "start": "node src/server.js"
+        "start": "node src/server.js",
+        "build:worker": "wrangler deploy --dry-run --outdir .wrangler/build",
+        "deploy:worker": "wrangler deploy"
     },
     "dependencies": {
         "@truto/turndown-plugin-gfm": "^1.0.2",
@@ -19,6 +21,7 @@
     },
     "devDependencies": {
         "@stylistic/eslint-plugin": "^5.10.0",
-        "eslint": "^10.13.0"
+        "eslint": "^10.13.0",
+        "wrangler": "^4.156.1"
     }
 }

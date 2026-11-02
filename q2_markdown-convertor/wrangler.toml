@@ -1,0 +1,4 @@
+name = "ot-markdown-edge"
+main = "src/edge_worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

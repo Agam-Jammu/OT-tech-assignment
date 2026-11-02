@@ -6,3 +6,7 @@ node_modules
 coverage
 test
 eslint.config.js
+.wrangler
+.dev.vars
+.dev.vars.*
+wrangler.toml
