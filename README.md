@@ -39,6 +39,30 @@ curl --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
   - `MISS`: Markdown was fetched from Azure and submitted for caching for up to one hour.
   - `BYPASS`: The response was not cached, such as an invalid-input or upstream error response.
 
+### API contract and errors
+
+- Method and route: `GET /convert`.
+- Required query parameter: one `url` containing `https://my.opentext.com/support/article/{id}`, where `{id}` contains digits. A trailing slash is accepted.
+- The Worker normalizes the article URL before forwarding it; article query parameters, fragments and unrelated request query parameters do not affect conversion or the cache key.
+- Successful responses contain Markdown with `Content-Type: text/markdown; charset=utf-8`. Conversion errors contain JSON with an `error` message.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | The article was converted successfully or served from cache. |
+| `400` | The `url` parameter is missing, empty, repeated, malformed or does not identify an OpenText article. |
+| `404` | OpenText returned HTTP `404` for the article request. An unsuccessful JSON response without an upstream HTTP `404` is treated as `502`. |
+| `502` | An upstream request failed, timed out or returned unusable article data, or conversion failed. The Worker also uses this status when Azure is unreachable or returns a redirect. |
+
+Example response for an article confirmed missing by OpenText:
+
+```json
+{"error":"Article not found"}
+```
+
+- On the public Worker endpoint, paths other than `/convert` return `404`. Methods other than `GET` on `/convert` return `405` with `Allow: GET`.
+- The local Fastify server uses its own default handling for unmatched routes and methods; the Worker's `405` response applies only to the public edge endpoint.
+- Error message wording can differ between the Worker and Fastify. Through the Worker, errors return `Cache-Control: no-store` and `X-Cache: BYPASS`.
+
 ## Local setup
 
 - Use Node.js 22 and npm, matching the runtime used in CI and Docker.
