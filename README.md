@@ -23,10 +23,10 @@ Source: [q2_markdown-convertor](q2_markdown-convertor)
 
 - Endpoint: `https://ot-markdown-edge.agamdeep-aj.workers.dev/convert`
 - Pass an OpenText article URL using the `url` query parameter.
-- Try the sample articles:
-  - [Article 1986936](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F1986936)
-  - [Article 2341059](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2341059)
-  - [Article 2310451](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2310451)
+- Click a sample link to view the converted Markdown directly in your browser:
+  - [View converted Markdown for article 1986936](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F1986936)
+  - [View converted Markdown for article 2341059](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2341059)
+  - [View converted Markdown for article 2310451](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2310451)
 
 ```bash
 curl --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
@@ -38,3 +38,49 @@ curl --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
   - `HIT`: Markdown was served from Cloudflare's cache.
   - `MISS`: Markdown was fetched from Azure and submitted for caching for up to one hour.
   - `BYPASS`: The response was not cached, such as an invalid-input or upstream error response.
+
+## Local setup
+
+- Use Node.js 22 and npm, matching the runtime used in CI and Docker.
+- Run the following commands from the repository root.
+
+### Run Q1
+
+```bash
+npm run triangle
+```
+
+- Prints the fixed triangle followed by the dynamic function's example output.
+- Q1 does not require dependency installation.
+
+### Run Q2
+
+```bash
+cd q2_markdown-convertor
+npm ci
+npm start
+```
+
+- The API listens on port `3000` by default. Set `PORT` to use another port.
+- In a second terminal, request a conversion:
+
+```bash
+curl -i --get 'http://localhost:3000/convert' \
+  --data-urlencode 'url=https://my.opentext.com/support/article/2341059'
+```
+
+- Local requests go directly to Fastify and do not use the Cloudflare edge cache or return `X-Cache` headers.
+
+### Checks and measurements
+
+Run these commands inside `q2_markdown-convertor` after `npm ci`:
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run automated tests with mocked upstream requests and cache storage. |
+| `npm run lint` | Check source files against the configured lint rules. |
+| `npm run build:worker` | Build-check the Cloudflare Worker without deploying it. |
+| `npm run measure` | Send 36 requests to the live Cloudflare endpoint and save a timestamped JSON report under `reports/`. |
+
+- Measurements require internet access and use the deployed service, even when invoked locally.
+- Measurements run separately from tests and are not part of CI.
