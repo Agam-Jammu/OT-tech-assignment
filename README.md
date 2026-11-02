@@ -10,6 +10,15 @@ JavaScript solutions to assignment problems.
 
 Source: [Q1_triangle/index.js](Q1_triangle/index.js)
 
+### Run locally
+
+```bash
+npm run triangle
+```
+
+- Prints the fixed triangle followed by the dynamic function's example output.
+- Q1 does not require dependency installation.
+
 ## Q2: HTML-to-Markdown Converter
 
 - Convert public OpenText knowledge articles to Markdown.
@@ -38,6 +47,28 @@ curl --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
   - `HIT`: Markdown was served from Cloudflare's cache.
   - `MISS`: Markdown was fetched from Azure and submitted for caching for up to one hour.
   - `BYPASS`: The response was not cached, such as an invalid-input or upstream error response.
+
+### Local setup
+
+- Use Node.js 22 and npm, matching the runtime used in CI and Docker.
+- Run the following commands from the repository root.
+
+
+```bash
+cd q2_markdown-convertor
+npm ci
+npm start
+```
+
+- The API listens on port `3000` by default. Set `PORT` to use another port.
+- In a second terminal, request a conversion:
+
+```bash
+curl -i --get 'http://localhost:3000/convert' \
+  --data-urlencode 'url=https://my.opentext.com/support/article/2341059'
+```
+
+- Local requests go directly to Fastify and do not use the Cloudflare edge cache or return `X-Cache` headers.
 
 ### API contract and errors
 
@@ -101,39 +132,7 @@ flowchart LR
 - Errors are not stored by the Worker. Cache writes happen in the background, a write failure is logged without preventing the conversion response from reaching the client.
 - The Azure API remains directly accessible and has no application-level cache. Requests that bypass the Worker fetch and convert the article again.
 
-## Local setup
-
-- Use Node.js 22 and npm, matching the runtime used in CI and Docker.
-- Run the following commands from the repository root.
-
-### Run Q1
-
-```bash
-npm run triangle
-```
-
-- Prints the fixed triangle followed by the dynamic function's example output.
-- Q1 does not require dependency installation.
-
-### Run Q2
-
-```bash
-cd q2_markdown-convertor
-npm ci
-npm start
-```
-
-- The API listens on port `3000` by default. Set `PORT` to use another port.
-- In a second terminal, request a conversion:
-
-```bash
-curl -i --get 'http://localhost:3000/convert' \
-  --data-urlencode 'url=https://my.opentext.com/support/article/2341059'
-```
-
-- Local requests go directly to Fastify and do not use the Cloudflare edge cache or return `X-Cache` headers.
-
-### Checks and measurements
+### Tests and measurements
 
 Run these commands inside `q2_markdown-convertor` after `npm ci`:
 
@@ -146,3 +145,37 @@ Run these commands inside `q2_markdown-convertor` after `npm ci`:
 
 - Measurements require internet access and use the deployed service, even when invoked locally.
 - Measurements run separately from tests and are not part of CI.
+
+### CI/CD
+
+- The [GitHub Actions workflow](.github/workflows/ci.yml) checks Q2 on every push and pull request. It can also be started manually from the repository's Actions tab.
+- Checks run on Ubuntu with Node.js 22: install dependencies with `npm ci`, run lint and tests, build-check the Worker and build the Docker image.
+- Tests mock OpenText requests and Cloudflare cache storage. Live measurements are separate from these checks.
+- After checks pass on a push to `main`, deployment runs in this order. A manual run on `main` follows the same steps:
+
+1. Sign in to Azure using OIDC, which gives GitHub temporary credentials without storing an Azure password.
+2. Build and upload the API image to Azure Container Registry, tagged with the Git commit ID.
+3. Update the existing Container App to use that image and create a new revision, then check that Azure reports successful setup.
+4. Request a sample article directly from Azure and check the Markdown title and source URL.
+5. Deploy `src/edge_worker.js` to the existing Cloudflare Worker using Wrangler and [wrangler.toml](q2_markdown-convertor/wrangler.toml).
+6. Request a sample article through the Worker and check the Markdown title, source URL and `X-Cache: HIT` or `MISS` header.
+
+- Failed checks prevent Azure deployment. If Azure deployment or its live check fails, the Cloudflare job does not run.
+- A deployment failure marks the workflow as failed, it does not automatically undo changes that have already reached Azure or Cloudflare.
+- Pull requests and pushes to other branches do not deploy. Deployments to each service run one at a time.
+- Older image tags remain in the registry for manual rollback.
+
+#### Deployment credentials
+
+The workflow uses these repository secrets.
+
+| Secret | Purpose |
+| --- | --- |
+| `AZURE_CLIENT_ID` | Identifies the Azure identity used by GitHub for deployment. |
+| `AZURE_TENANT_ID` | Identifies the Azure directory containing that identity. |
+| `AZURE_SUBSCRIPTION_ID` | Identifies the subscription containing the registry and app. |
+| `CLOUDFLARE_ACCOUNT_ID` | Identifies the account containing the Worker. |
+| `CLOUDFLARE_API_TOKEN` | Allows GitHub to deploy the Worker. |
+
+- The Azure identity trusts this repository's `main` branch. It has registry read/upload access, permission to update the existing app and permission to read/join its environment.
+- Azure Container Apps uses the environment's managed identity with Repository Reader permission to download the private registry image.
