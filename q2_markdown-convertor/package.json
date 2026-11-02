@@ -11,7 +11,8 @@
         "lint": "eslint src",
         "start": "node src/server.js",
         "build:worker": "wrangler deploy --dry-run --outdir .wrangler/build",
-        "deploy:worker": "wrangler deploy"
+        "deploy:worker": "wrangler deploy",
+        "measure": "node scripts/measure.js"
     },
     "dependencies": {
         "@truto/turndown-plugin-gfm": "^1.0.2",
