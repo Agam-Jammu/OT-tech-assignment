@@ -181,3 +181,18 @@ Run these commands inside `q2_markdown-convertor` after `npm ci`:
 - Measurements run separately from tests and are not part of CI.
 
 A [sample measurement report](q2_markdown-convertor/reports/measurement-2026-11-03T02-33-01.725Z.json) recorded 30 successful article requests and 6 expected invalid-input responses. Each article's first request was a cache miss, followed by nine hits. Median response times were 46 ms for hits and 1.06 seconds for misses. This small run checks caching and response consistency, not real-world traffic performance.
+
+### Decisions and limitations
+
+#### Why I went with this setup
+
+- **Direct API access to article HTML.** I was checking the sample articles in Safari Web Inspector and spotted the API call loading their content. This matters because a normal `fetch()` of a sample article URL returned HTTP `200` but only the page shell with "Loading article...", navigation and footer. The actual article title and body weren't there. The page needs JavaScript to load the article. The API's JSON response already contains that article HTML, so I can fetch it directly. Without that discovery, I'd need a browser tool such as Playwright to run the page's JavaScript, wait for the article and extract its rendered HTML. Finding the API saved that implementation and maintenance effort, avoided browser startup and rendering work on each conversion and kept the deployment smaller and faster.
+- **On-demand conversion of supplied URLs.** The sitemap had no article URLs, so there wasn't a ready-made list of IDs to crawl. I did this on my personal machine, as an (external) applicant and kept company devices, internal tools and company resources out of it. So I built around the three examples and made the converter accept other public article URLs too. Adding a crawler once there's a proper source of IDs is pretty straightforward, getting that list is the missing piece.
+- **Azure hosting with Cloudflare edge services.** Azure advertised $200 in credit for a month (new customers), so I dug up my Microsoft account from the (late) Xbox 360 days and got going. The API was already deployed when I found out Front Door (Microsoft's CDN) wasn't allowed on the trial subscription. Bit of a plot twist. By then I'd already invested a lot of time in the Azure setup. I was building this after work and didn't have the time or energy to migrate to another provider, so I kept the working API on Azure and used Cloudflare for edge compute, caching and CDN delivery.
+- **Minimum and maximum instance settings.** I started with zero minimum instances to save money. Then the first uncached request took around 20 seconds. That looked like a cold start, though I didn't measure startup separately. I switched to keeping one instance running and capped scaling at five. A bit more idle cost but less waiting for the app to wake up.
+
+#### What's rough
+
+- If OpenText changes or takes down the article API, the fetcher may need an update.
+- Public articles only.
+- The Azure URL can still be called directly. No request authentication or rate limiting yet. Direct conversions could require a secret header sent by the Worker and GitHub's deployment check, with the value stored in each service's secret settings. Rate limiting could be added with the `@fastify/rate-limit` plugin. I could add these but I found them trivial.
