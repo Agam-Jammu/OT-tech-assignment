@@ -30,15 +30,15 @@ Source: [q2_markdown-convertor](q2_markdown-convertor)
 
 ### Live demo and usage
 
-- Endpoint: `https://ot-markdown-edge.agamdeep-aj.workers.dev/convert`
+- Endpoint: `https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert`
 - Pass an OpenText article URL using the `url` query parameter.
 - Click a sample link to view the converted Markdown directly in your browser:
-  - [View converted Markdown for article 1986936](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F1986936)
-  - [View converted Markdown for article 2341059](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2341059)
-  - [View converted Markdown for article 2310451](https://ot-markdown-edge.agamdeep-aj.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2310451)
+  - [View converted Markdown for article 1986936](https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F1986936)
+  - [View converted Markdown for article 2341059](https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2341059)
+  - [View converted Markdown for article 2310451](https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert?url=https%3A%2F%2Fmy.opentext.com%2Fsupport%2Farticle%2F2310451)
 
 ```bash
-curl --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
+curl --get 'https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert' \
   --data-urlencode 'url=https://my.opentext.com/support/article/2341059'
 ```
 

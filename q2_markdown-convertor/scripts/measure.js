@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const ENDPOINT = 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert';
+const ENDPOINT = 'https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert';
 const ARTICLE_IDS = ['1986936', '2341059', '2310451'];
 const REQUESTS_PER_ARTICLE = 10;
 const DELAY_MS = 1_000;

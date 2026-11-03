@@ -156,7 +156,7 @@ jobs:
         run: |
           curl --fail --silent --show-error \
             --retry 5 --retry-all-errors --retry-delay 10 --max-time 90 \
-            --get 'https://ot-markdown-edge.agamdeep-aj.workers.dev/convert' \
+            --get 'https://ot-markdown-edge.ot-assignment-demo.workers.dev/convert' \
             --data-urlencode 'url=https://my.opentext.com/support/article/2341059' \
             --dump-header /tmp/ot-edge-smoke.headers \
             --output /tmp/ot-edge-smoke.md
