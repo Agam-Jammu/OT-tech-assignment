@@ -132,20 +132,6 @@ flowchart LR
 - Errors are not stored by the Worker. Cache writes happen in the background, a write failure is logged without preventing the conversion response from reaching the client.
 - The Azure API remains directly accessible and has no application-level cache. Requests that bypass the Worker fetch and convert the article again.
 
-### Tests and measurements
-
-Run these commands inside `q2_markdown-convertor` after `npm ci`:
-
-| Command | Purpose |
-| --- | --- |
-| `npm test` | Run automated tests with mocked upstream requests and cache storage. |
-| `npm run lint` | Check source files against the configured lint rules. |
-| `npm run build:worker` | Build-check the Cloudflare Worker without deploying it. |
-| `npm run measure` | Send 36 requests to the live Cloudflare endpoint and save a timestamped JSON report under `reports/`. |
-
-- Measurements require internet access and use the deployed service, even when invoked locally.
-- Measurements run separately from tests and are not part of CI.
-
 ### CI/CD
 
 - The [GitHub Actions workflow](.github/workflows/ci.yml) checks Q2 on every push and pull request. It can also be started manually from the repository's Actions tab.
@@ -179,3 +165,19 @@ The workflow uses these repository secrets.
 
 - The Azure identity trusts this repository's `main` branch. It has registry read/upload access, permission to update the existing app and permission to read/join its environment.
 - Azure Container Apps uses the environment's managed identity with Repository Reader permission to download the private registry image.
+
+### Tests and measurements
+
+Run these commands inside `q2_markdown-convertor` after `npm ci`:
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run automated tests with mocked upstream requests and cache storage. |
+| `npm run lint` | Check source files against the configured lint rules. |
+| `npm run build:worker` | Build-check the Cloudflare Worker without deploying it. |
+| `npm run measure` | Send 36 requests to the live Cloudflare endpoint and save a timestamped JSON report under `reports/`. |
+
+- Measurements require internet access and use the deployed service, even when invoked locally.
+- Measurements run separately from tests and are not part of CI.
+
+A [sample measurement report](q2_markdown-convertor/reports/measurement-2026-11-03T02-33-01.725Z.json) recorded 30 successful article requests and 6 expected invalid-input responses. Each article's first request was a cache miss, followed by nine hits. Median response times were 46 ms for hits and 1.06 seconds for misses. This small run checks caching and response consistency, not real-world traffic performance.
