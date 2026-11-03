@@ -2,6 +2,10 @@
 
 JavaScript solutions to assignment problems.
 
+## AI assistance
+
+I solved Q1 independently before the Codex sessions. For Q2, Codex wrote most of the code while I set the direction, made design decisions, reviewed the code and reviewed each step. The [chat transcript](AI_Chat.md) documents the collaboration.
+
 ## Q1: Triangle
 
 - Print a fixed 3 × 4 ASCII triangle using a compact implementation.
@@ -144,17 +148,17 @@ flowchart LR
 - Tests mock OpenText requests and Cloudflare cache storage. Live measurements are separate from these checks.
 - After checks pass on a push to `main`, deployment runs in this order. A manual run on `main` follows the same steps:
 
-1. Sign in to Azure using OIDC, which gives GitHub temporary credentials without storing an Azure password.
-2. Build and upload the API image to Azure Container Registry, tagged with the Git commit ID.
-3. Update the existing Container App to use that image and create a new revision, then check that Azure reports successful setup.
-4. Request a sample article directly from Azure and check the Markdown title and source URL.
-5. Deploy `src/edge_worker.js` to the existing Cloudflare Worker using Wrangler and [wrangler.toml](q2_markdown-convertor/wrangler.toml).
-6. Request a sample article through the Worker and check the Markdown title, source URL and `X-Cache: HIT` or `MISS` header.
+  1. Sign in to Azure using OIDC, which gives GitHub temporary credentials without storing an Azure password.
+  2. Build and upload the API image to Azure Container Registry, tagged with the Git commit ID.
+  3. Update the existing Container App to use that image and create a new revision, then check that Azure reports successful setup.
+  4. Request a sample article directly from Azure and check the Markdown title and source URL.
+  5. Deploy `src/edge_worker.js` to the existing Cloudflare Worker using Wrangler.(q2_markdown-convertor/wrangler.toml).
+  6. Request a sample article through the Worker and check the Markdown title, source URL and `X-Cache: HIT` or `MISS` header.
 
 - Failed checks prevent Azure deployment. If Azure deployment or its live check fails, the Cloudflare job does not run.
 - A deployment failure marks the workflow as failed, it does not automatically undo changes that have already reached Azure or Cloudflare.
 - Pull requests and pushes to other branches do not deploy. Deployments to each service run one at a time.
-- Older image tags remain in the registry for manual rollback.
+- Older image tags remain in the Azure container registry for manual rollback.
 
 #### Deployment credentials
 
@@ -200,7 +204,7 @@ The saved report checks one client location and three sample articles. The follo
 | Updated content | After a source update, check that clients receive refreshed Markdown after the cache expires. Check error responses separately to confirm they remain uncached. |
 
 - I put this script together to check that conversions, error responses and caching work as expected. It isn’t a full performance or availability test.
-- I remember seeing someone use OpenText LoadRunner to stress-test MyOT when I was new. If I had access, I’d use it to vary traffic levels and test locations, compare cache hits and misses and see how this app handles increasing demand.
+- I remember seeing someone use OpenText LoadRunner to stress-test MyOT when I was new. If I had access, I’d use it to vary traffic levels and test different locations, compare cache hits and misses and see how this app handles increasing demand.
 
 ### Decisions and limitations
 
@@ -214,4 +218,4 @@ The saved report checks one client location and three sample articles. The follo
 #### What's rough
 
 - Public articles only.
-- The Azure URL can still be called directly. No request authentication or rate limiting yet. Direct conversions could require a secret header sent by the Worker and GitHub's deployment check with the value stored in each service's secret settings. Rate limiting could be added with the `@fastify/rate-limit` plugin. I could add these but I found them trivial.
+- The Azure URL can still be called directly. No request authentication or rate limiting yet. Direct conversions could require a secret header sent by the Worker and GitHub's deployment check with the value stored in each service's secret settings. Rate limiting could be added with the `@fastify/rate-limit` plugin. I can add them but I found these changes trivial.
